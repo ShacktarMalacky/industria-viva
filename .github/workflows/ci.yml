@@ -82,9 +82,19 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           python3 - <<'PY'
           from urllib.request import urlopen
-          with urlopen('http://127.0.0.1:4173/', timeout=10) as response:
-              body = response.read().decode('utf-8')
-              assert response.status == 200, f'Unexpected HTTP status: {response.status}'
-              assert '<title>Industria Viva' in body, 'Expected game title not served'
-          print('HTTP smoke test passed: / returns the Industria Viva page.')
+          import time
+          last_error = None
+          for _ in range(50):
+              try:
+                  with urlopen('http://127.0.0.1:4173/', timeout=2) as response:
+                      body = response.read().decode('utf-8')
+                      assert response.status == 200, f'Unexpected HTTP status: {response.status}'
+                      assert '<title>Industria Viva' in body, 'Expected game title not served'
+                  print('HTTP smoke test passed: / returns the Industria Viva page.')
+                  break
+              except OSError as error:
+                  last_error = error
+                  time.sleep(0.2)
+          else:
+              raise last_error
           PY
